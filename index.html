@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticketmaster — Live Events Capacity Intelligence</title>
+<style>
+:root{
+  --blue:#3B9EFF;--orange:#FF7A3C;--green:#2DD4A8;--amber:#FFC24B;
+  --red:#FF5D6C;--purple:#B77DFF;--pink:#FF6FD8;
+  --text:#EAF2FF;--muted:#8A9BC4;--soft:#B4C4E4;
+  --glass:rgba(255,255,255,0.06);--glass2:rgba(255,255,255,0.09);
+  --stroke:rgba(255,255,255,0.12);--stroke2:rgba(255,255,255,0.18);
+  --font:-apple-system,'Segoe UI',sans-serif;--r:18px;--rs:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--font);font-size:14px;line-height:1.6;color:var(--text);min-height:100vh;position:relative;overflow-x:hidden;
+  background:linear-gradient(135deg,#0a0e27 0%,#12173d 30%,#1a1150 60%,#0d1235 100%);
+  background-attachment:fixed;
+}
+/* animated aurora background blobs */
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:0.5;animation:float 20s ease-in-out infinite}
+.blob1{width:500px;height:500px;background:radial-gradient(circle,#3B9EFF,transparent 70%);top:-150px;left:-100px;animation-delay:0s}
+.blob2{width:450px;height:450px;background:radial-gradient(circle,#FF7A3C,transparent 70%);top:40%;right:-120px;animation-delay:-7s}
+.blob3{width:400px;height:400px;background:radial-gradient(circle,#B77DFF,transparent 70%);bottom:-100px;left:30%;animation-delay:-14s}
+.blob4{width:350px;height:350px;background:radial-gradient(circle,#FF6FD8,transparent 70%);top:20%;left:50%;animation-delay:-4s;opacity:0.3}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,-40px) scale(1.1)}66%{transform:translate(-30px,30px) scale(0.95)}}
+::-webkit-scrollbar{width:7px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.28)}
+/* GLASS CARD BASE */
+.glass{
+  background:var(--glass);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);
+  border:1px solid var(--stroke);border-radius:var(--r);
+  box-shadow:0 8px 32px rgba(0,0,0,0.28),inset 0 1px 0 rgba(255,255,255,0.1);
+}
+/* HEADER */
+.hdr{position:relative;z-index:2;padding:22px 30px 0}
+.htop{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.hlogo{
+  background:linear-gradient(135deg,#3B9EFF,#B77DFF);border-radius:14px;padding:12px 16px;font-size:24px;line-height:1;
+  box-shadow:0 6px 24px rgba(59,158,255,0.5),inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.htitle h1{font-size:19px;font-weight:800;letter-spacing:-.4px;background:linear-gradient(90deg,#fff,#B4C4E4,#B77DFF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.htitle p{font-size:11.5px;color:var(--muted);margin-top:3px;letter-spacing:.3px}
+.hmeta{margin-left:auto;text-align:right;font-size:12px}
+.hmeta div{color:var(--soft);font-weight:600}
+.hmeta a{color:var(--blue);text-decoration:none}
+.hmeta a:hover{text-decoration:underline}
+/* TABS */
+.tnav{display:flex;gap:8px;position:relative;z-index:2;flex-wrap:wrap}
+.tbtn{
+  padding:11px 20px;border:1px solid var(--stroke);background:var(--glass);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  color:var(--soft);font-size:13px;font-weight:600;cursor:pointer;border-radius:12px 12px 0 0;
+  font-family:var(--font);transition:all .25s;border-bottom:none
+}
+.tbtn:hover{color:var(--text);background:var(--glass2);transform:translateY(-1px)}
+.tbtn.active{color:#fff;background:linear-gradient(135deg,rgba(59,158,255,0.28),rgba(183,125,255,0.22));border-color:var(--stroke2);box-shadow:0 -2px 16px rgba(59,158,255,0.25)}
+/* CONTENT */
+.wrap{padding:24px 30px 40px;max-width:1140px;margin:0 auto;position:relative;z-index:2}
+.panel{display:none}
+.panel.active{display:block;animation:fadeUp .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+/* CARD */
+.card{padding:20px 22px;margin-bottom:16px}
+.card:last-child{margin-bottom:0}
+.ct{font-size:14.5px;font-weight:700;color:#fff;margin-bottom:3px;letter-spacing:-.2px}
+.cs{font-size:12px;color:var(--muted);margin-bottom:16px}
+/* KPI */
+.krow{display:flex;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.kpi{
+  padding:17px 19px;flex:1;min-width:135px;position:relative;overflow:hidden;
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s
+}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--blue),transparent);opacity:0.6}
+.kpi:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 16px 40px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.15)}
+.kl{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px}
+.kv{font-size:28px;font-weight:800;line-height:1;letter-spacing:-.6px}
+.ks{font-size:11.5px;color:var(--muted);margin-top:5px}
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g2 .card,.g23 .card{margin-bottom:0}
+.g23{display:grid;grid-template-columns:2fr 3fr;gap:16px}
+.cw{position:relative;width:100%}
+/* SLIDERS */
+.sg{margin-bottom:19px}.sg:last-child{margin-bottom:0}
+.slbl{display:flex;justify-content:space-between;margin-bottom:9px;font-size:12.5px;color:var(--soft)}
+.sv{font-size:13px;font-weight:800;color:#fff;background:var(--glass2);padding:1px 9px;border-radius:8px;border:1px solid var(--stroke)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;background:rgba(255,255,255,0.1);border-radius:4px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#3B9EFF,#B77DFF);cursor:pointer;box-shadow:0 0 14px rgba(59,158,255,0.7),0 0 0 4px rgba(59,158,255,0.15);transition:box-shadow .2s,transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 0 22px rgba(59,158,255,1),0 0 0 6px rgba(59,158,255,0.22);transform:scale(1.15)}
+/* OUTPUT BOXES */
+.og{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.ob{
+  background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--stroke);border-radius:var(--rs);padding:15px 17px;transition:all .3s;position:relative;overflow:hidden
+}
+.ob:hover{border-color:var(--stroke2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.obl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.obv{font-size:31px;font-weight:800;letter-spacing:-.6px;line-height:1}
+.obs{font-size:11px;color:var(--muted);margin-top:5px}
+/* EVENT BUTTONS */
+.ebtns{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:18px}
+.ebtn{
+  padding:7px 13px;border-radius:11px;border:1px solid var(--stroke);
+  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:var(--soft);font-size:11.5px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .25s
+}
+.ebtn:hover{border-color:var(--stroke2);color:#fff;transform:translateY(-2px)}
+.ebtn.ao{background:linear-gradient(135deg,rgba(255,122,60,0.3),rgba(255,122,60,0.15));border-color:rgba(255,122,60,0.6);color:#FFB088;box-shadow:0 4px 16px rgba(255,122,60,0.25)}
+.ebtn.ac{background:linear-gradient(135deg,rgba(255,93,108,0.3),rgba(255,93,108,0.15));border-color:rgba(255,93,108,0.6);color:#FF9BA5;box-shadow:0 4px 16px rgba(255,93,108,0.25)}
+.ebtn.as{background:linear-gradient(135deg,rgba(255,194,75,0.3),rgba(255,194,75,0.15));border-color:rgba(255,194,75,0.6);color:#FFD98A;box-shadow:0 4px 16px rgba(255,194,75,0.25)}
+.ebtn.ae{background:linear-gradient(135deg,rgba(45,212,168,0.3),rgba(45,212,168,0.15));border-color:rgba(45,212,168,0.6);color:#7FE9CE;box-shadow:0 4px 16px rgba(45,212,168,0.25)}
+/* BADGES */
+.bdg{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;letter-spacing:.4px}
+.bo{background:rgba(255,122,60,0.2);border:1px solid rgba(255,122,60,0.5);color:#FFB088}
+.bc{background:rgba(255,93,108,0.2);border:1px solid rgba(255,93,108,0.5);color:#FF9BA5}
+.bs{background:rgba(255,194,75,0.2);border:1px solid rgba(255,194,75,0.5);color:#FFD98A}
+.be{background:rgba(45,212,168,0.2);border:1px solid rgba(45,212,168,0.5);color:#7FE9CE}
+/* CONTROLS */
+.ctrls{display:flex;gap:9px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.cbtn{
+  padding:7px 15px;border-radius:11px;border:1px solid var(--stroke);
+  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:var(--soft);font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .25s
+}
+.cbtn:hover{color:#fff;border-color:var(--stroke2);transform:translateY(-1px)}
+.cbtn.active{background:linear-gradient(135deg,rgba(59,158,255,0.3),rgba(183,125,255,0.2));border-color:var(--stroke2);color:#fff;box-shadow:0 4px 16px rgba(59,158,255,0.3)}
+.cdiv{margin-left:auto;font-size:11.5px;color:var(--muted)}
+/* TABLE */
+.tw{overflow:hidden;overflow-x:auto;padding:0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead tr{background:rgba(255,255,255,0.05);border-bottom:1px solid var(--stroke)}
+th{padding:12px 14px;text-align:left;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04)}
+tbody tr{transition:background .18s}
+tbody tr:hover{background:rgba(255,255,255,0.05)}
+tbody tr:last-child td{border-bottom:none}
+.scsls{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:4px}
+.divider{border:none;border-top:1px solid var(--stroke);margin:8px 0 16px}
+.eflex{display:flex;flex-direction:column;gap:16px}
+@media(max-width:700px){.wrap,.hdr{padding:16px}.g2,.g23,.scsls{grid-template-columns:1fr}.kpi{min-width:44%}.tbtn{padding:9px 12px;font-size:11px}.hmeta{display:none}}
+</style>
+</head>
+<body>
+
+<div class="aurora">
+  <div class="blob blob1"></div><div class="blob blob2"></div>
+  <div class="blob blob3"></div><div class="blob blob4"></div>
+</div>
+
+<header class="hdr">
+  <div class="htop">
+    <div class="hlogo">🎫</div>
+    <div class="htitle">
+      <h1>Live Events Contact Centre Capacity Intelligence</h1>
+      <p>Ticketmaster UK &nbsp;·&nbsp; Multi-Channel &nbsp;·&nbsp; Event-Driven Demand &nbsp;·&nbsp; Erlang C Engine</p>
+    </div>
+    <div class="hmeta">
+      <div>Pratik More</div>
+      <a href="https://github.com/Pratikm7073" target="_blank">github.com/Pratikm7073</a>
+    </div>
+  </div>
+  <nav class="tnav">
+    <button class="tbtn active" onclick="go('dashboard')">📊 Dashboard</button>
+    <button class="tbtn" onclick="go('erlang')">⚙️ Erlang C Engine</button>
+    <button class="tbtn" onclick="go('scenarios')">⚡ Event Scenarios</button>
+    <button class="tbtn" onclick="go('insights')">📋 Weekly Insights</button>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section id="tab-dashboard" class="panel active">
+    <div class="krow">
+      <div class="kpi glass"><div class="kl">📞 Annual Volume</div><div class="kv" id="kv1" style="color:var(--blue)">—</div><div class="ks">All channels · 52 weeks</div></div>
+      <div class="kpi glass"><div class="kl">⚡ Peak Spike</div><div class="kv" id="kv2" style="color:var(--orange)">—</div><div class="ks">Max event vs baseline</div></div>
+      <div class="kpi glass"><div class="kl">🎯 Avg Voice SL</div><div class="kv" id="kv3">—</div><div class="ks">Target: 80% in 20s</div></div>
+      <div class="kpi glass"><div class="kl">⚠️ Critical Weeks</div><div class="kv" id="kv4">—</div><div class="ks">Understaffed &gt;10 FTE</div></div>
+      <div class="kpi glass"><div class="kl">📊 Avg Utilisation</div><div class="kv" id="kv5">—</div><div class="ks">Required ÷ Staffed</div></div>
+    </div>
+    <div class="card glass">
+      <div class="ct">52-Week Contact Volume &amp; Capacity Requirement</div>
+      <div class="cs">Event-driven demand spikes vs staffed capacity — all channels combined</div>
+      <div class="cw" style="height:245px"><canvas id="cMain"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card glass">
+        <div class="ct">Weekly Capacity Gap (FTE)</div>
+        <div class="cs">Red = understaffed · Green = overstaffed</div>
+        <div class="cw" style="height:180px"><canvas id="cGap"></canvas></div>
+      </div>
+      <div class="card glass">
+        <div class="ct">Channel Volume Breakdown</div>
+        <div class="cs">Voice · Chat · Email — stacked weekly</div>
+        <div class="cw" style="height:180px"><canvas id="cChan"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-erlang" class="panel">
+    <div class="g23">
+      <div class="card glass">
+        <div class="ct">⚙️ Erlang C Parameters</div>
+        <div class="cs">Adjust inputs — capacity updates instantly</div>
+        <div class="sg"><div class="slbl"><span>Volume (calls / 30-min interval)</span><span class="sv" id="sv1">150</span></div><input type="range" id="sl1" min="10" max="600" value="150" oninput="upd()"></div>
+        <div class="sg"><div class="slbl"><span>Average Handle Time (seconds)</span><span class="sv" id="sv2">480</span></div><input type="range" id="sl2" min="60" max="900" value="480" step="10" oninput="upd()"></div>
+        <div class="sg"><div class="slbl"><span>Service Level Target (%)</span><span class="sv" id="sv3">80%</span></div><input type="range" id="sl3" min="50" max="95" value="80" oninput="upd()"></div>
+        <div class="sg"><div class="slbl"><span>Target Answer Time (seconds)</span><span class="sv" id="sv4">20</span></div><input type="range" id="sl4" min="10" max="120" value="20" oninput="upd()"></div>
+        <div class="sg"><div class="slbl"><span>Max Occupancy Cap (%)</span><span class="sv" id="sv5">85%</span></div><input type="range" id="sl5" min="60" max="95" value="85" oninput="upd()"></div>
+        <div class="sg"><div class="slbl"><span>Shrinkage Rate (%)</span><span class="sv" id="sv6">18%</span></div><input type="range" id="sl6" min="5" max="45" value="18" oninput="upd()"></div>
+      </div>
+      <div class="eflex">
+        <div class="og">
+          <div class="ob"><div class="obl">Traffic (Erlangs)</div><div class="obv" id="ob1" style="color:var(--blue)">—</div><div class="obs">V × AHT ÷ 1800</div></div>
+          <div class="ob"><div class="obl">Net Agents Required</div><div class="obv" id="ob2" style="color:var(--orange)">—</div><div class="obs" id="ob2s">Erlang C output</div></div>
+          <div class="ob"><div class="obl">Gross FTE w/ Shrinkage</div><div class="obv" id="ob3" style="color:var(--purple)">—</div><div class="obs" id="ob3s">÷ (1 − shrinkage)</div></div>
+          <div class="ob"><div class="obl">Occupancy</div><div class="obv" id="ob4">—</div><div class="obs" id="ob4s">A ÷ N agents</div></div>
+        </div>
+        <div class="card glass" style="flex:1">
+          <div class="ct">Erlang C Service Level Curve</div>
+          <div class="cs">SL and Occupancy vs Agents at current volume and AHT</div>
+          <div class="cw" style="height:158px"><canvas id="cSL"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="card glass" style="margin-top:16px">
+      <div class="ct">Day-of-Week Shrinkage Decomposition</div>
+      <div class="cs">Mon and Fri run 6–7 pts above mid-week — a blended average understates capacity on those days</div>
+      <div class="cw" style="height:158px"><canvas id="cShr"></canvas></div>
+    </div>
+  </section>
+
+  <section id="tab-scenarios" class="panel">
+    <div class="card glass">
+      <div class="ct">⚡ Live Event Scenario Simulator</div>
+      <div id="ebtns" class="ebtns"></div>
+      <hr class="divider">
+      <div class="scsls">
+        <div class="sg" style="margin-bottom:0"><div class="slbl"><span>Event intensity scale</span><span class="sv" id="sv7">1.0×</span></div><input type="range" id="sl7" min="0.3" max="1.5" value="1.0" step="0.1" oninput="updS()"></div>
+        <div class="sg" style="margin-bottom:0"><div class="slbl"><span>Additional shrinkage on event day</span><span class="sv" id="sv8">+5%</span></div><input type="range" id="sl8" min="0" max="15" value="5" oninput="updS()"></div>
+      </div>
+    </div>
+    <div class="krow">
+      <div class="kpi glass"><div class="kl">📅 Baseline FTE</div><div class="kv" id="sk1" style="color:var(--green)">—</div><div class="ks">Normal day</div></div>
+      <div class="kpi glass"><div class="kl">⚡ Event Day FTE</div><div class="kv" id="sk2" style="color:var(--orange)">—</div><div class="ks" id="sk2s">Required</div></div>
+      <div class="kpi glass"><div class="kl">👥 Surge Gap</div><div class="kv" id="sk3">—</div><div class="ks">Extra FTE needed</div></div>
+      <div class="kpi glass"><div class="kl">🎯 SL at Base Staff</div><div class="kv" id="sk4">—</div><div class="ks">Voice peak interval</div></div>
+      <div class="kpi glass"><div class="kl">📡 Peak Erlangs</div><div class="kv" id="sk5" style="color:var(--blue)">—</div><div class="ks">Traffic intensity</div></div>
+    </div>
+    <div class="card glass">
+      <div class="ct">Event Impact Timeline — Required vs Staffed FTE</div>
+      <div class="cs">Red shows capacity shortfall if no contingency is planned — use in pre-event leadership meetings</div>
+      <div class="cw" style="height:225px"><canvas id="cTL"></canvas></div>
+    </div>
+  </section>
+
+  <section id="tab-insights" class="panel">
+    <div class="ctrls">
+      <button class="cbtn active" onclick="flt(this,'all')">All 52 Weeks</button>
+      <button class="cbtn" onclick="flt(this,'events')">Event Weeks</button>
+      <button class="cbtn" onclick="flt(this,'onsale')">On-Sale Days</button>
+      <button class="cbtn" onclick="flt(this,'critical')">Critical Gaps</button>
+      <span class="cdiv">Sort by:</span>
+      <button class="cbtn active" onclick="srt(this,'week')">Week</button>
+      <button class="cbtn" onclick="srt(this,'gap')">Gap</button>
+      <button class="cbtn" onclick="srt(this,'volume')">Volume</button>
+    </div>
+    <div class="tw glass">
+      <table>
+        <thead><tr><th>Wk</th><th>Event</th><th>Volume</th><th>Erlangs</th><th>Required</th><th>Staffed</th><th>Gap</th><th>SL%</th><th>Shrink%</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+function erlangC(N,A){N=Math.floor(N);if(A<=0)return 0;if(N<=A)return 1.0;var term=1.0,sum=1.0;for(var i=1;i<=N;i++){term=term*A/i;if(i<N)sum+=term;}var num=term*N/(N-A);return num/(sum+num);}
+function calcSL(N,A,aht,tw){if(N<=A)return 0;return 1-erlangC(N,A)*Math.exp(-(N-A)*tw/aht);}
+function trafE(c,a,m){return(c*a)/(m*60);}
+function minN(A,aht,tw,tsl,occ){var N=Math.max(Math.ceil(A/occ),Math.ceil(A)+1);for(var i=0;i<600;i++){if(calcSL(N,A,aht,tw)>=tsl)return N;N++;}return N;}
+function gross(net,shr){return Math.ceil(net/(1-shr));}
+
+var EVENTS=[
+{week:3,name:'Taylor Swift Eras On-Sale',type:'onsale',mult:6.5},
+{week:7,name:'Glastonbury On-Sale',type:'onsale',mult:8.3},
+{week:11,name:'Coldplay Stadium On-Sale',type:'onsale',mult:4.8},
+{week:15,name:'Spring Bank Holiday',type:'seasonal',mult:1.7},
+{week:19,name:'Reading and Leeds On-Sale',type:'onsale',mult:3.5},
+{week:22,name:'Glastonbury Festival',type:'event',mult:2.8},
+{week:26,name:'Festival Season Peak',type:'seasonal',mult:2.0},
+{week:28,name:'Major Venue Cancellation',type:'cancellation',mult:9.4},
+{week:33,name:'Ed Sheeran On-Sale',type:'onsale',mult:5.2},
+{week:38,name:'Christmas Shows On-Sale',type:'onsale',mult:4.1},
+{week:44,name:'New Year Tours Announce',type:'onsale',mult:3.7},
+{week:48,name:'Boxing Day Rush',type:'seasonal',mult:2.1}
+];
+var AVG_SHR=0.192;
+var WD=[];
+function seed(s){var x=Math.sin(s*127.1+311.7)*43758.5;return x-Math.floor(x);}
+function buildData(){WD=[];for(var w=1;w<=52;w++){var ev=null;for(var e=0;e<EVENTS.length;e++){if(EVENTS[e].week===w){ev=EVENTS[e];break;}}var seas=1+0.18*Math.sin(((w-10)/52)*2*Math.PI);var noise=0.93+seed(w)*0.14;var mult=ev?ev.mult:1;var tv=Math.round(3200*seas*noise*mult);var vo=Math.round(tv*0.44);var ch=Math.round(tv*0.37);var em=Math.round(tv*0.19);var pv=Math.round(vo/5*0.125);var shr=ev?AVG_SHR+0.025:AVG_SHR;var Av=trafE(pv,480,30);var nv=minN(Av,480,20,0.80,0.85);var gv=gross(nv,shr);var pc=Math.round(ch/5*0.125);var cwork=(pc*660)/(30*60);var nc=Math.ceil(cwork/2.5/0.88);var gc=gross(nc,shr);var ne=Math.ceil(em/5/38);var ge=gross(ne,shr);var req=gv+gc+ge;var stf=Math.round(req*(0.88+seed(w+100)*0.18));var av2=Math.round(stf*0.44/(1-shr));var sl=Math.max(0,Math.min(100,Math.round(calcSL(av2,Av,480,20)*100)));WD.push({w:w,lbl:'W'+(w<10?'0'+w:''+w),tv:tv,vo:vo,ch:ch,em:em,erl:Math.round(Av*10)/10,req:req,stf:stf,gap:req-stf,util:Math.round(req/stf*100),shr:Math.round(shr*100),sl:sl,en:ev?ev.name:null,et:ev?ev.type:null});}}
+
+var CH={};
+var TT={backgroundColor:'rgba(18,23,61,0.92)',borderColor:'rgba(255,255,255,0.15)',borderWidth:1,padding:11,titleColor:'#EAF2FF',bodyColor:'#B4C4E4',cornerRadius:10,displayColors:true};
+function scOpts(){return{x:{grid:{display:false},ticks:{maxTicksLimit:13,color:'#8A9BC4'}},y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#8A9BC4'}}};}
+
+var done={};
+var tabOrder=['dashboard','erlang','scenarios','insights'];
+var tabInits={};
+function go(id){var btns=document.querySelectorAll('.tbtn');btns.forEach(function(b,i){b.classList.toggle('active',i===tabOrder.indexOf(id));});document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',p.id==='tab-'+id);});if(!done[id]&&tabInits[id]){done[id]=true;tabInits[id]();}}
+
+function el(id){return document.getElementById(id);}
+function txt(id,v){var e=el(id);if(e)e.textContent=v;}
+function htm(id,v){var e=el(id);if(e)e.innerHTML=v;}
+function r2(n){return Math.round(n*100)/100;}
+
+function initD(){
+var totalVol=0,totalSL=0,critW=0,totalUtil=0,baseWeeks=[],peakVol=0;
+for(var i=0;i<WD.length;i++){totalVol+=WD[i].tv;totalSL+=WD[i].sl;totalUtil+=WD[i].util;if(WD[i].gap>10)critW++;if(!WD[i].et)baseWeeks.push(WD[i].tv);if(WD[i].tv>peakVol)peakVol=WD[i].tv;}
+var baseAvg=0;for(var j=0;j<baseWeeks.length;j++)baseAvg+=baseWeeks[j];baseAvg=Math.round(baseAvg/baseWeeks.length);
+var spike=Math.round(peakVol/baseAvg*10)/10;var avgSL=Math.round(totalSL/52);var avgUtil=Math.round(totalUtil/52);
+txt('kv1',Math.round(totalVol/1000)+'K');txt('kv2',spike+'x');
+htm('kv3','<span style="color:'+(avgSL>=78?'#2DD4A8':'#FF5D6C')+'">'+avgSL+'%</span>');
+htm('kv4','<span style="color:'+(critW>5?'#FF5D6C':'#FFC24B')+'">'+critW+'</span>');
+htm('kv5','<span style="color:'+(avgUtil>105?'#FF5D6C':'#2DD4A8')+'">'+avgUtil+'%</span>');
+var labels=WD.map(function(w){return w.lbl;});
+var g=el('cMain').getContext('2d');var grd=g.createLinearGradient(0,0,0,245);grd.addColorStop(0,'rgba(59,158,255,0.35)');grd.addColorStop(1,'rgba(59,158,255,0.02)');
+CH.main=new Chart(el('cMain'),{type:'line',data:{labels:labels,datasets:[
+{label:'Contact Volume',data:WD.map(function(w){return w.tv;}),fill:true,backgroundColor:grd,borderColor:'#3B9EFF',borderWidth:2,tension:0.4,pointRadius:0},
+{label:'Required FTE',data:WD.map(function(w){return w.req;}),fill:false,borderColor:'#FF7A3C',borderWidth:2.5,tension:0.4,pointRadius:0},
+{label:'Staffed FTE',data:WD.map(function(w){return w.stf;}),fill:false,borderColor:'#2DD4A8',borderWidth:2.5,tension:0.4,pointRadius:0,borderDash:[6,3]}
+]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'top',labels:{boxWidth:12,padding:14,color:'#B4C4E4'}},tooltip:TT},scales:scOpts()}});
+CH.gap=new Chart(el('cGap'),{type:'bar',data:{labels:labels,datasets:[{label:'Capacity Gap',data:WD.map(function(w){return w.gap;}),backgroundColor:WD.map(function(w){return w.gap>0?'rgba(255,93,108,0.8)':'rgba(45,212,168,0.7)';}),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:TT},scales:scOpts()}});
+CH.chan=new Chart(el('cChan'),{type:'line',data:{labels:labels,datasets:[
+{label:'Voice',data:WD.map(function(w){return w.vo;}),fill:true,backgroundColor:'rgba(59,158,255,0.5)',borderColor:'#3B9EFF',borderWidth:1,tension:0.4,pointRadius:0},
+{label:'Chat',data:WD.map(function(w){return w.ch;}),fill:true,backgroundColor:'rgba(255,122,60,0.5)',borderColor:'#FF7A3C',borderWidth:1,tension:0.4,pointRadius:0},
+{label:'Email',data:WD.map(function(w){return w.em;}),fill:true,backgroundColor:'rgba(183,125,255,0.5)',borderColor:'#B77DFF',borderWidth:1,tension:0.4,pointRadius:0}
+]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'top',labels:{boxWidth:12,padding:14,color:'#B4C4E4'}},tooltip:TT},scales:{x:scOpts().x,y:{stacked:true,grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#8A9BC4'}}}}});
+}
+
+function initE(){
+CH.shr=new Chart(el('cShr'),{type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri'],datasets:[
+{label:'Planned',data:[10,10,10,10,10],backgroundColor:'rgba(59,158,255,0.7)',borderRadius:0},
+{label:'Unplanned',data:[13.5,7.5,6.5,7.0,11.5],backgroundColor:'rgba(255,122,60,0.75)',borderRadius:4}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{color:'#B4C4E4'}},tooltip:TT},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#8A9BC4',font:{size:12}}},y:{stacked:true,grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#8A9BC4',callback:function(v){return v+'%';}}}}}});
+CH.slc=new Chart(el('cSL'),{type:'line',data:{labels:[],datasets:[
+{label:'Service Level %',data:[],borderColor:'#3B9EFF',borderWidth:2.5,pointRadius:0,tension:0.3},
+{label:'Target %',data:[],borderColor:'#FFC24B',borderWidth:1.5,pointRadius:0,borderDash:[5,4]},
+{label:'Occupancy %',data:[],borderColor:'#FF7A3C',borderWidth:1.5,pointRadius:0,borderDash:[3,3]}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:12,padding:12,color:'#B4C4E4'}},tooltip:{mode:'index',callbacks:{label:function(c){return c.dataset.label+': '+c.parsed.y+'%';}},backgroundColor:TT.backgroundColor,borderColor:TT.borderColor,borderWidth:1,padding:11,titleColor:TT.titleColor,bodyColor:TT.bodyColor,cornerRadius:10}},scales:{x:{title:{display:true,text:'Number of Agents',color:'#8A9BC4'},grid:{display:false},ticks:{color:'#8A9BC4'}},y:{min:0,max:100,grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#8A9BC4',callback:function(v){return v+'%';}}}}}});
+upd();
+}
+function upd(){
+var vol=+el('sl1').value,aht=+el('sl2').value,tsl=+el('sl3').value,twt=+el('sl4').value,occ=+el('sl5').value,shr=+el('sl6').value;
+txt('sv1',vol);txt('sv2',aht);txt('sv3',tsl+'%');txt('sv4',twt);txt('sv5',occ+'%');txt('sv6',shr+'%');
+var A=trafE(vol,aht,30);var net=minN(A,aht,twt,tsl/100,occ/100);var gr=gross(net,shr/100);var uo=Math.round(A/net*100);
+txt('ob1',r2(A));txt('ob2',net);txt('ob2s','Erlang C @ '+tsl+'% SL in '+twt+'s');txt('ob3',gr);txt('ob3s','Net / (1 - '+shr+'%)');
+htm('ob4','<span style="color:'+(uo>occ?'#FF5D6C':'#2DD4A8')+'">'+uo+'%</span>');txt('ob4s','Cap: '+occ+'%');
+if(CH.slc){var st=Math.max(1,Math.ceil(A)-3);var lbls=[],slD=[],tgtD=[],occD=[];for(var n=st;n<=Math.ceil(A)+22;n++){lbls.push(n);slD.push(Math.max(0,Math.round(calcSL(n,A,aht,twt)*100)));tgtD.push(tsl);occD.push(Math.round(A/n*100));}CH.slc.data.labels=lbls;CH.slc.data.datasets[0].data=slD;CH.slc.data.datasets[1].data=tgtD;CH.slc.data.datasets[2].data=occD;CH.slc.update('none');}
+}
+
+var selEv=EVENTS[1];
+function initS(){
+var container=el('ebtns');
+EVENTS.forEach(function(ev){var b=document.createElement('button');b.className='ebtn'+(ev===selEv?' a'+ev.type[0]:'');b.textContent=ev.name;b.setAttribute('data-type',ev.type);b.onclick=function(){selEv=ev;document.querySelectorAll('.ebtn').forEach(function(x){x.className='ebtn'+(x.textContent===ev.name?' a'+x.getAttribute('data-type')[0]:'');});updS();};container.appendChild(b);});
+CH.tl=new Chart(el('cTL'),{type:'bar',data:{labels:[],datasets:[
+{type:'bar',label:'FTE Required',data:[],backgroundColor:'rgba(255,93,108,0.8)',borderRadius:5},
+{type:'line',label:'Staffed FTE',data:[],borderColor:'#2DD4A8',borderWidth:2.5,pointBackgroundColor:'#2DD4A8',pointRadius:5,tension:0.3,fill:false}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{color:'#B4C4E4'}},tooltip:TT},scales:scOpts()}});
+updS();
+}
+function updS(){
+var sc=+el('sl7').value,es=+el('sl8').value;
+txt('sv7',Math.round(selEv.mult*sc*10)/10+'x');txt('sv8','+'+es+'%');
+var bv=120,Ab=trafE(bv,480,30),nb=minN(Ab,480,20,0.80,0.85),gb=gross(nb,AVG_SHR);
+var ev2=Math.round(bv*selEv.mult*sc),eshr=AVG_SHR+es/100,Ae=trafE(ev2,480,30),ne=minN(Ae,480,20,0.80,0.85),ge=gross(ne,eshr);
+var slB=Math.max(0,Math.round(calcSL(nb,Ae,480,20)*100)),xtra=ge-gb;
+txt('sk1',gb);txt('sk2',ge);txt('sk2s',Math.round(eshr*100)+'% shrinkage');
+htm('sk3','<span style="color:'+(xtra>30?'#FF5D6C':'#FFC24B')+'">+'+xtra+'</span>');
+htm('sk4','<span style="color:'+(slB<40?'#FF5D6C':'#FFC24B')+'">'+slB+'%</span>');
+txt('sk5',r2(Ae));
+if(CH.tl){var tl=[{p:'Wk -2',r:gb+3,s:gb+2},{p:'Wk -1',r:gb+5,s:gb+2},{p:'Event Day',r:ge,s:gb},{p:'Day +1',r:Math.round(ge*0.45),s:gb},{p:'Wk +1',r:gb+4,s:gb+3},{p:'Wk +2',r:gb,s:gb+1}];CH.tl.data.labels=tl.map(function(t){return t.p;});CH.tl.data.datasets[0].data=tl.map(function(t){return t.r;});CH.tl.data.datasets[1].data=tl.map(function(t){return t.s;});CH.tl.update('none');}
+}
+
+var CF='all',CS='week';
+function initI(){render();}
+function flt(btn,f){CF=f;document.querySelectorAll('.ctrls .cbtn').forEach(function(b){if(b.textContent.indexOf('Week')>-1||b.textContent.indexOf('Gap')>-1||b.textContent.indexOf('Volume')>-1)return;b.classList.toggle('active',b===btn);});render();}
+function srt(btn,s){CS=s;var arr=document.querySelectorAll('.ctrls .cbtn');arr.forEach(function(b){if(b.textContent==='Week'||b.textContent==='Gap'||b.textContent==='Volume'){b.classList.toggle('active',b===btn);}});render();}
+function render(){
+var rows=WD.slice();
+if(CF==='events')rows=rows.filter(function(w){return !!w.et;});
+if(CF==='onsale')rows=rows.filter(function(w){return w.et==='onsale';});
+if(CF==='critical')rows=rows.filter(function(w){return w.gap>5;});
+if(CS==='gap')rows.sort(function(a,b){return b.gap-a.gap;});
+if(CS==='volume')rows.sort(function(a,b){return b.tv-a.tv;});
+var bc={onsale:'bo',cancellation:'bc',seasonal:'bs',event:'be'};var html='';
+for(var i=0;i<rows.length;i++){var w=rows[i];var bg=i%2?'background:rgba(255,255,255,0.02)':'';var evCell=w.en?'<span class="bdg '+(bc[w.et]||'')+'">'+w.et.toUpperCase()+'</span><div style="font-size:11px;color:#B4C4E4;margin-top:2px">'+w.en+'</div>':'<span style="color:#4a5578">—</span>';var gapColor=w.gap>10?'#FF5D6C':(w.gap>0?'#FFC24B':'#2DD4A8');var slColor=w.sl>=80?'#2DD4A8':(w.sl>=60?'#FFC24B':'#FF5D6C');html+='<tr style="'+bg+'"><td style="color:#B4C4E4;font-weight:600">'+w.lbl+'</td><td>'+evCell+'</td><td style="color:'+(w.et?'#FF7A3C':'#B4C4E4')+';font-weight:'+(w.et?700:400)+'">'+w.tv.toLocaleString()+'</td><td style="color:#B4C4E4">'+w.erl+'</td><td style="color:#fff;font-weight:600">'+w.req+'</td><td style="color:#B4C4E4">'+w.stf+'</td><td style="font-weight:700;color:'+gapColor+'">'+(w.gap>0?'+':'')+w.gap+'</td><td style="font-weight:600;color:'+slColor+'">'+w.sl+'%</td><td style="color:'+(w.shr>22?'#FFC24B':'#B4C4E4')+'">'+w.shr+'%</td></tr>';}
+el('tbody').innerHTML=html;
+}
+
+Chart.defaults.color='#B4C4E4';
+Chart.defaults.borderColor='rgba(255,255,255,0.06)';
+Chart.defaults.font.family="-apple-system,'Segoe UI',sans-serif";
+Chart.defaults.font.size=11;
+tabInits={dashboard:initD,erlang:initE,scenarios:initS,insights:initI};
+buildData();done.dashboard=true;initD();
+</script>
+</body>
+</html>
